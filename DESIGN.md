@@ -44,7 +44,7 @@ El modo oscuro redefine los mismos nombres dentro de `@media screen and (prefers
 4. **Nada salta.** El taller y el documento reservan su lugar antes de que JavaScript los pinte; las cuentas usan cifras del mismo ancho; los avisos tienen su línea reservada.
 5. **Datos reales, no de muestra.** Los textos largos se ajustan (nunca se cortan las cifras), los campos crecen con lo que escribes hasta el 60 % de la pantalla, y cada campo tiene `maxlength` igual al límite que se guarda.
 6. **Las letras viven en `fonts/`.** Sin peticiones externas; la principal se precarga.
-7. **No se cambian los textos** al tocar el diseño. Todo texto nuevo se muestra antes de escribirlo.
+7. **No se cambian los textos** al tocar el diseño. Los textos nuevos siguen el tono de los que ya hay: cortos, en tú y con la sesión donde se arregla.
 8. **Los avisos de lo que falta no gritan.** Borde punteado y texto en gris; el lápiz rojo marca solo dónde se arregla («sesión 5»).
 9. **Ningún toque se pierde ni se cuela.** Lo que se está escribiendo se guarda solo, también una ficha a medio llenar; los toques que llegan en los 350 ms después de cambiar de paso se ignoran; una sugerencia que reemplaza texto escrito se puede deshacer; no se avanza sin lo que el paso siguiente necesita.
 10. **Una sola regla por concepto.** El índice («hecho») y la revisión final usan la misma función para decidir si algo está completo, y la revisión dice exactamente qué falta y en qué sesión.
