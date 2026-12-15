@@ -31,6 +31,11 @@ El modo oscuro redefine los mismos nombres dentro de `@media screen and (prefers
 - Principal: relleno de tinta, letra de hoja, radio `--r`, alto mínimo 48 px.
 - Secundario: borde de tinta, mismo radio y alto.
 - Todo lo que se toca mide al menos 44 × 44 px. El foco se ve siempre (`--foco`) y aparece al instante.
+- Elegido: la tarjeta o el enlace elegido marca su borde con una sombra interior (`box-shadow: inset`), nunca cambiando el grosor del borde, para que nada se mueva.
+- Campos: lo que escribe el estudiante (tema, título, preguntas) va en `--t-borrador`, también en una línea; los datos (nombre, curso, fichas de fuente) van en la letra de la interfaz.
+- Grupos de botones en el móvil: uno debajo del otro y a lo ancho, todos del mismo tamaño.
+- Filas que llevan a otra parte: terminan en una flecha dibujada en CSS, nunca en el texto. Apunta a la derecha si cambia de página y hacia abajo si baja a una sección de la misma página.
+- Barra de abajo: «Anterior» sin el nombre del paso; «Siguiente» con el nombre en hasta dos líneas, nunca cortado con puntos suspensivos.
 
 ## Reglas
 1. **El texto del estudiante es el protagonista.** El color fuerte vive solo en el lápiz rojo y en lo que el estudiante escribe; el resto es tinta y grises tranquilos.
@@ -39,14 +44,19 @@ El modo oscuro redefine los mismos nombres dentro de `@media screen and (prefers
 4. **Nada salta.** El taller y el documento reservan su lugar antes de que JavaScript los pinte; las cuentas usan cifras del mismo ancho; los avisos tienen su línea reservada.
 5. **Datos reales, no de muestra.** Los textos largos se ajustan (nunca se cortan las cifras), los campos crecen con lo que escribes hasta el 60 % de la pantalla, y cada campo tiene `maxlength` igual al límite que se guarda.
 6. **Las letras viven en `fonts/`.** Sin peticiones externas; la principal se precarga.
-7. **No se cambian los textos** al tocar el diseño.
+7. **No se cambian los textos** al tocar el diseño. Todo texto nuevo se muestra antes de escribirlo.
+8. **Los avisos de lo que falta no gritan.** Borde punteado y texto en gris; el lápiz rojo marca solo dónde se arregla («sesión 5»).
+9. **Ningún toque se pierde ni se cuela.** Lo que se está escribiendo se guarda solo, también una ficha a medio llenar; los toques que llegan en los 350 ms después de cambiar de paso se ignoran; una sugerencia que reemplaza texto escrito se puede deshacer; no se avanza sin lo que el paso siguiente necesita.
+10. **Una sola regla por concepto.** El índice («hecho») y la revisión final usan la misma función para decidir si algo está completo, y la revisión dice exactamente qué falta y en qué sesión.
+11. **Los datos guardados no se pierden.** La clave es `adi-taller`, versión 1. Un campo nuevo entra en `vacio()` con valor vacío, así los datos viejos cargan sin migrar; si alguna vez cambia la forma de guardar, se sube la versión y se migra.
 
 ## Movimiento
 - Carácter: breve y tranquilo. Solo se anima lo que explica un cambio: la hoja del borrador (300 ms al entrar, 200 ms al salir), el menú del móvil (200 / 150 ms), el fundido de contenido al cambiar de paso (150 ms), fuentes y puntos que entran o salen (200 / 150 ms), y el pulsado (`scale(.97)`, 120 ms).
 - Siempre `transform` y `opacity`, con `--ease-out` o `--ease-drawer`. Nunca `transition: all`, nunca desde `scale(0)`.
 - Todo se puede interrumpir: lo que se está cerrando deja pasar los toques y vuelve atrás desde donde está.
 - Con el teclado no hay animación (`html[data-teclado]`); Escape cierra al instante.
-- Con `prefers-reduced-motion: reduce` solo quedan fundidos, sin desplazamientos ni escalas. El hover vive dentro de `(hover: hover) and (pointer: fine)`.
+- Hoja del borrador en el móvil: tiene una agarradera y se arrastra hacia abajo desde la cabecera (nunca desde el texto, que se desplaza). Mientras el dedo está abajo, la hoja lo sigue 1:1 y el fondo se aclara a la par; hacia arriba resiste. Al soltar se cierra si bajó más de un tercio o si el gesto superó 0,5 px/ms; si no, vuelve con su propia transición.
+- Con `prefers-reduced-motion: reduce` solo quedan fundidos (la hoja arrastrada se desvanece donde se soltó), sin desplazamientos ni escalas. El hover vive dentro de `(hover: hover) and (pointer: fine)`.
 
 ## Pruebas
 - `_pruebas/peor-caso.json` y `_pruebas/cuarenta-fuentes.json` se cargan con «Abrir una copia» para probar textos larguísimos, vacíos y listas grandes.

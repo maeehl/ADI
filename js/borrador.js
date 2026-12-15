@@ -17,7 +17,7 @@
   var hoy = new Date().toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
   var parrafos = [doc.intro].concat(doc.cuerpo, [doc.cierre]).filter(Boolean);
 
-  function falta(t) { return '<p class="falta lapiz no-imprimir">' + t + "</p>"; }
+  function falta(t) { return '<p class="falta no-imprimir">' + A.marcaSesion(t) + "</p>"; }
 
   var h = doc.titulo ? "<h2>" + esc(doc.titulo) + "</h2>" : falta("Falta el título. Ponlo en el taller, sesión 5.");
   [doc.autor, doc.curso, hoy].filter(Boolean).forEach(function (x) { h += '<p class="datos-doc">' + esc(x) + "</p>"; });
@@ -47,8 +47,7 @@
   }
 
   $("#copiar").addEventListener("click", function () {
-    if (!navigator.clipboard) { estado.textContent = "Tu navegador no deja copiar desde aquí. Usa «Descargar para Word»."; return; }
-    navigator.clipboard.writeText(textoPlano()).then(function () {
+    A.copiar(textoPlano()).then(function () {
       estado.textContent = "Texto copiado. Al pegarlo, revisa las cursivas de las referencias: el texto plano no las guarda.";
     }, function () { estado.textContent = "No se pudo copiar. Usa «Descargar para Word»."; });
   });

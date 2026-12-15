@@ -22,7 +22,9 @@
       tipo: "", tema: "", quien: "", donde: "", cuando: "", postura: "", razon: "", eje: "",
       fuentes: [], puntos: [],
       gancho: "", contexto: "", respuesta: "", importancia: "", pendiente: "",
-      titulo: "", autor: "", curso: "", manual: {}
+      titulo: "", autor: "", curso: "", manual: {},
+      extMin: "", extMax: "", // las palabras que pidió el profesor (vacío si no lo dijo)
+      fichaEnCurso: null // la ficha de fuente a medio llenar, para no perderla al cambiar de paso
     };
   }
 
@@ -31,11 +33,20 @@
 
   function texto(v, max) { return typeof v === "string" ? v.slice(0, max || 4000) : ""; }
 
+  function normFuente(f) {
+    var o = { checks: {} };
+    CAMPOS_FUENTE.forEach(function (c) { o[c] = texto(f[c], 2000); });
+    if (["articulo", "libro", "web"].indexOf(o.tipo) < 0) o.tipo = "web";
+    if (!o.id) o.id = nuevoId();
+    if (f.checks && typeof f.checks === "object") ["autor", "fecha", "respaldo"].forEach(function (c) { o.checks[c] = !!f.checks[c]; });
+    return o;
+  }
+
   function normaliza(d) {
     var v = vacio();
     if (!d || typeof d !== "object") return v;
     Object.keys(v).forEach(function (k) {
-      if (k === "fuentes" || k === "puntos" || k === "manual" || k === "version") return;
+      if (k === "fuentes" || k === "puntos" || k === "manual" || k === "version" || k === "fichaEnCurso") return;
       v[k] = texto(d[k], 6000);
     });
     if (PASOS_VALIDOS.indexOf(v.paso) < 0) v.paso = "tipo";
@@ -43,15 +54,9 @@
       Object.keys(d.manual).slice(0, 20).forEach(function (k) { v.manual[k] = !!d.manual[k]; });
     }
     if (Array.isArray(d.fuentes)) {
-      v.fuentes = d.fuentes.slice(0, 40).filter(function (f) { return f && typeof f === "object"; }).map(function (f) {
-        var o = { checks: {} };
-        CAMPOS_FUENTE.forEach(function (c) { o[c] = texto(f[c], 2000); });
-        if (["articulo", "libro", "web"].indexOf(o.tipo) < 0) o.tipo = "web";
-        if (!o.id) o.id = nuevoId();
-        if (f.checks && typeof f.checks === "object") ["autor", "fecha", "respaldo"].forEach(function (c) { o.checks[c] = !!f.checks[c]; });
-        return o;
-      });
+      v.fuentes = d.fuentes.slice(0, 40).filter(function (f) { return f && typeof f === "object"; }).map(normFuente);
     }
+    if (d.fichaEnCurso && typeof d.fichaEnCurso === "object") { v.fichaEnCurso = normFuente(d.fichaEnCurso); v.fichaEnCurso.nuevo = !!d.fichaEnCurso.nuevo; }
     if (Array.isArray(d.puntos)) {
       v.puntos = d.puntos.slice(0, 6).filter(function (p) { return p && typeof p === "object"; }).map(function (p) {
         var o = {};
@@ -85,20 +90,68 @@
   /* ---------- APA 7 ---------- */
 
   // Una persona por línea, escrita "Apellido, Nombre". Una línea sin coma es una organización.
-  function autores(f) {
-    return String(f.autores || "").split(/\n|;/).map(limpio).filter(Boolean).slice(0, 25).map(function (linea) {
-      var i = linea.indexOf(",");
-      if (i < 0) return { org: true, apellido: linea, iniciales: "" };
-      var apellido = limpio(linea.slice(0, i)), nombre = limpio(linea.slice(i + 1)), sufijo = "";
-      // "Nombre, III" o "Nombre Jr.": el sufijo va después de las iniciales y no es una inicial.
-      var m = nombre.match(/(?:,\s*|\s+)(Jr\.?|Sr\.?|I{2,3}|IV)$/);
-      if (m) { sufijo = /^[JS]r\.?$/.test(m[1]) ? m[1].replace(/\.?$/, ".") : m[1]; nombre = limpio(nombre.slice(0, m.index)); }
-      var ini = nombre.split(/[\s.,]+/).filter(Boolean).map(function (p) {
-        return p.split("-").filter(Boolean).map(function (q) { return q.charAt(0).toLocaleUpperCase("es") + "."; }).join("-");
-      }).join(" ");
-      return { org: false, apellido: apellido, iniciales: ini + (sufijo ? ", " + sufijo : "") };
-    });
+  /* Autores: se aceptan uno por línea (lo recomendado) y también varios en una línea, como los copian
+     de las bases de datos: "Carter, B., Rees, P., & Paradkar, M. S.", "García, Ana y López, Pedro",
+     "Paruthi, S., et al." o "American Academy of Pediatrics, Council on Communications and Media".
+     Si una línea no encaja en ningún formato, se deja como estaba y se avisa (avisosAutores). */
+  var CONECTOR = /^(?:of|on|for|the|and|de|del|la|las|los|para|en)$/i;
+  var INSTITUCION = /^(?:ministerio|organizaci[oó]n|instituto|universidad|asociaci[oó]n|academia|departamento|secretar[ií]a|fundaci[oó]n|consejo|comit[eé]|centro|sociedad|agencia|oficina|federaci[oó]n|red|grupo|american|national|world|council|committee|department|association|institute|university|society|centers?|office|agency)\b/i;
+  var SUFIJO = /^(?:Jr\.?|Sr\.?|I{2,3}|IV)$/;
+  var ET_AL = /,?\s*(?:et\.?\s*al\.?|y\s+otros|y\s+col\.?)\s*$/i;
+  function esIniciales(t) { return /\./.test(t) && /^(?:\p{Lu}\.?(?:\s*-\s*\p{Lu}\.?)?\s*)+$/u.test(t); }
+  function esNombre(t) {
+    var w = t.split(/\s+/);
+    return w.length <= 3 && w.every(function (x) { return /^\p{Lu}[\p{Ll}'’-]+$/u.test(x); });
   }
+  function persona(apellido, nombre, sufijo) {
+    var ini = limpio(nombre).replace(/\.?\s*-\s*/g, "-").split(/[\s.,]+/).filter(Boolean).map(function (q) {
+      return q.split("-").filter(Boolean).map(function (r) { return r.charAt(0).toLocaleUpperCase("es") + "."; }).join("-");
+    }).join(" ");
+    if (sufijo) sufijo = /^[JS]r\.?$/.test(sufijo) ? sufijo.replace(/\.?$/, ".") : sufijo;
+    return { org: false, apellido: limpio(apellido), iniciales: ini + (sufijo ? ", " + sufijo : "") };
+  }
+  // La lectura de siempre: "Apellido, Nombre" con un posible sufijo al final.
+  function unaPersona(linea) {
+    var i = linea.indexOf(","), nombre = limpio(linea.slice(i + 1)), sufijo = "";
+    var m = nombre.match(/(?:,\s*|\s+)(Jr\.?|Sr\.?|I{2,3}|IV)$/);
+    if (m) { sufijo = m[1]; nombre = limpio(nombre.slice(0, m.index)); }
+    return persona(linea.slice(0, i), nombre, sufijo);
+  }
+  function leerLinea(linea) {
+    var r = { lista: [], etAl: false, ambiguo: false };
+    if (ET_AL.test(linea)) { r.etAl = true; linea = limpio(linea.replace(ET_AL, "")); }
+    if (!linea) return r;
+    var coma = linea.indexOf(",");
+    if (coma < 0) { r.lista.push({ org: true, apellido: linea, iniciales: "" }); return r; }
+    var resto = linea.slice(coma + 1);
+    if (INSTITUCION.test(linea) || !/\p{Lu}\./u.test(resto) && resto.split(/\s+/).some(function (w) { return CONECTOR.test(w); })) {
+      r.lista.push({ org: true, apellido: linea, iniciales: "" }); return r;
+    }
+    var t = linea.replace(/\s*,?\s*(?:&|\by\b|\be\b)\s+/g, ", ").split(/\s*,\s*/).filter(Boolean), k = 0, ok = true, sal = [];
+    while (k < t.length) {
+      var ap = t[k], no = t[k + 1];
+      if (!no || /\s\p{Lu}$/u.test(ap) || !(esIniciales(no) || esNombre(no))) { ok = false; break; }
+      var suf = t[k + 2] && SUFIJO.test(t[k + 2]) ? t[k + 2] : "";
+      sal.push(persona(ap, no, suf)); k += suf ? 3 : 2;
+    }
+    if (ok && sal.length) { r.lista = sal; return r; }
+    // No encaja: se lee como antes (una persona) y se avisa si parece que hay más de un autor.
+    r.lista.push(unaPersona(linea));
+    r.ambiguo = t.length > 2 || /\s\p{Lu}\.?$/u.test(t[0]);
+    return r;
+  }
+  function leerAutores(texto) {
+    var r = { lista: [], etAl: false, ambiguo: false };
+    String(texto || "").split(/\n|;/).map(limpio).filter(Boolean).forEach(function (l) {
+      var x = leerLinea(l); r.lista = r.lista.concat(x.lista); r.etAl = r.etAl || x.etAl; r.ambiguo = r.ambiguo || x.ambiguo;
+    });
+    r.lista = r.lista.slice(0, 25);
+    return r;
+  }
+  function autores(f) { return leerAutores(f.autores).lista; }
+  function avisosAutores(texto) { var r = leerAutores(texto); return { etAl: r.etAl, ambiguo: r.ambiguo }; }
+  // Rango de páginas con raya corta: 1202–1208.
+  function paginas(t) { return limpio(t).replace(/(\d)\s*[-‐‑‒—]\s*(\d)/g, "$1–$2"); }
 
   function autorRef(a) { return a.org || !a.iniciales ? a.apellido : a.apellido + ", " + a.iniciales; }
 
@@ -153,7 +206,7 @@
       if (limpio(f.volumen)) r += ", " + esc(limpio(f.volumen));
       r += "</i>";
       if (limpio(f.numero)) r += "(" + esc(limpio(f.numero)) + ")";
-      if (limpio(f.paginas)) r += ", " + esc(limpio(f.paginas));
+      if (limpio(f.paginas)) r += ", " + esc(paginas(f.paginas));
       partes.push(r + ".");
     } else if (f.tipo === "libro" && limpio(f.editorial)) {
       partes.push(esc(cierraPunto(f.editorial)));
@@ -230,7 +283,23 @@
   window.ADI = {
     leer: leer, guardar: guardar, borrar: borrar, vacio: vacio, normaliza: normaliza, nuevoId: nuevoId,
     esc: esc, limpio: limpio, palabras: palabras, cierraPunto: cierraPunto,
-    apa: { autores: autores, referencia: referencia, cita: cita, autorCita: autorCita, anio: anio, citada: citada },
+    // En los avisos de lo que falta, solo la sesión donde se arregla va en lápiz rojo.
+    marcaSesion: function (t) { return String(t).replace(/(\(?sesi[oó]n(?:es)? [\d y]+\)?)/, '<span class="lapiz">$1</span>'); },
+    // Copia texto al portapapeles. Si el navegador no deja usar la API moderna (por ejemplo, al abrir
+    // el archivo con doble clic), prueba con una selección escondida. Devuelve una promesa.
+    copiar: function (texto) {
+      function aMano() {
+        var t = document.createElement("textarea"), ok = false;
+        t.value = texto; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+        document.body.appendChild(t); t.select();
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        t.remove();
+        return ok ? Promise.resolve() : Promise.reject(new Error("sin copia"));
+      }
+      if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(texto).catch(aMano);
+      return aMano();
+    },
+    apa: { autores: autores, avisosAutores: avisosAutores, referencia: referencia, cita: cita, autorCita: autorCita, anio: anio, citada: citada },
     armar: armar, sinEtiquetas: sinEtiquetas
   };
 })();

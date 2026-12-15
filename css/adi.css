@@ -175,7 +175,7 @@ time,.num{font-variant-numeric:tabular-nums}
 .rail .ses-titulo{display:flex;gap:10px;align-items:baseline;font-weight:700;font-size:.9375rem;padding:6px 8px}
 .rail .ses-titulo .n{color:var(--gris);min-width:1ch}
 .rail .pasos-ses a{display:flex;gap:8px;align-items:center;padding:6px 8px 6px 28px;border-radius:var(--r-chico);text-decoration:none;font-size:.9375rem;color:var(--gris)}
-.rail .pasos-ses a[aria-current="step"]{background:var(--hoja);color:var(--tinta);font-weight:600}
+.rail .pasos-ses a[aria-current="step"]{background:var(--hoja);color:var(--tinta);font-weight:600;box-shadow:inset 3px 0 0 var(--tinta)}
 .rail .marca-paso{width:14px;height:14px;flex:none;border:1.5px solid var(--borde-campo);border-radius:50%}
 .rail .listo .marca-paso{border-color:var(--bien);background:var(--bien) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/10px no-repeat}
 .rail-pie{margin-top:20px;padding-top:16px;border-top:1px solid var(--linea);display:flex;flex-direction:column;align-items:flex-start;gap:4px}
@@ -210,7 +210,7 @@ legend{padding:0;font-weight:700;margin-bottom:8px}
 .opcion .caja{display:block;height:100%;padding:18px 20px;border:1.5px solid var(--borde-campo);border-radius:var(--r);transition:border-color .15s var(--curva),background-color .15s var(--curva)}
 .opcion .caja b{display:block;font-size:1.125rem;margin-bottom:4px}
 .opcion .caja span{color:var(--gris);font-size:.9375rem}
-.opcion input:checked+.caja{border:2px solid var(--tinta);background:var(--resalte)}
+.opcion input:checked+.caja{border-color:var(--tinta);box-shadow:inset 0 0 0 .5px var(--tinta);background:var(--resalte)}
 .opcion input:focus-visible+.caja{outline:3px solid var(--foco);outline-offset:2px}
 
 .sugerencias{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;padding:0;list-style:none}
@@ -260,7 +260,8 @@ legend{padding:0;font-weight:700;margin-bottom:8px}
 .vivo .hoja{overflow:auto;padding:28px 28px 32px;flex:1}
 .doc h2,.doc h3{font:700 1.0625rem/1.4 var(--t-borrador);letter-spacing:0;text-align:center;margin:0 0 20px}
 .doc p{margin:0 0 14px;text-indent:2em}
-.doc .falta{text-indent:0;margin:0 0 14px;padding:8px 12px;border:1.5px dashed var(--lapiz-borde);border-radius:var(--r-chico)}
+.doc .falta{text-indent:0;margin:0 0 14px;padding:8px 12px;border:1px dashed var(--borde-campo);border-radius:var(--r-chico);font:400 .9375rem/1.5 var(--t-ui);color:var(--gris)}
+.doc .falta .lapiz{font-size:1.0625rem;white-space:nowrap}
 .doc .titulo-refs{text-align:center;font-weight:700;text-indent:0;margin-top:24px}
 .doc .refs p{text-indent:-2em;padding-left:2em}
 .doc .datos-doc{text-align:center;text-indent:0;margin:0 0 4px}
@@ -308,7 +309,7 @@ dialog.hoja-dialogo::backdrop{background:var(--velo)}
   .sesiones{grid-template-columns:repeat(2,minmax(0,1fr))}
   .anotado{padding:32px 24px}
   .anotado .bloque{grid-template-columns:minmax(0,1fr);gap:8px;padding-right:0}
-  .anotado .notas{border-left:0;padding-left:0;margin-bottom:16px}
+  .anotado .notas{border-left:2px solid var(--lapiz-linea);padding-left:12px;margin-bottom:16px}
 }
 @media (max-width:820px){
   .taller{grid-template-columns:minmax(0,1fr);padding-top:16px}
@@ -476,7 +477,7 @@ a.boton,.lista-trabas a,.indice-trabas a,.nav a{-webkit-touch-callout:none}
     --sombra-menu:0 16px 24px -16px rgba(0,0,0,.6);
     --sombra-boton:inset 0 1px 0 rgba(255,255,255,.5),0 1px 2px rgba(0,0,0,.4);
     --filo-hoja:0 0 0 1px rgba(255,255,255,.06);
-    --cab-fondo:rgba(21,18,29,.8); --marca-fondo:#2C2640;
+    --cab-fondo:rgba(21,18,29,.8);
     color-scheme:dark;
   }
   /* Las marcas de hecho y pendiente llevan el trazo oscuro sobre el verde y el rojo claros */
@@ -566,7 +567,7 @@ html[data-teclado] .nav ul,html[data-teclado] dialog.hoja-dialogo,html[data-tecl
 h1,h2{font-weight:650}
 h3{font-weight:650;letter-spacing:-.005em}
 p,li,dd{text-wrap:pretty}
-.portada{padding:80px 0 96px}
+@media (min-width:681px){.portada{padding:80px 0 96px}}
 .boton{font-weight:650;box-shadow:var(--sombra-boton)}
 .boton.sec{border-width:1.5px;box-shadow:none;background:color-mix(in srgb,var(--hoja) 55%,transparent)}
 .boton:disabled{box-shadow:none}
@@ -575,9 +576,63 @@ p,li,dd{text-wrap:pretty}
 .sesiones h3{margin-top:6px}
 .datos div{border-top:1px solid var(--linea);padding-top:16px}
 .datos dt{font-weight:650}
-.lista-trabas a{border-radius:var(--r-chico);transition:background-color .15s ease}
+.lista-trabas a{border-radius:var(--r-chico);transition:background-color .15s var(--curva)}
 @media (hover:hover) and (pointer:fine){
   .lista-trabas a:hover{background:color-mix(in srgb,var(--hoja) 60%,transparent)}
 }
 .cabeza-franja p{max-width:58ch}
 .marca{font-weight:650;letter-spacing:.01em}
+
+/* Aviso junto a un campo (por ejemplo, autores que no se entienden) */
+.aviso-campo{font-size:.9375rem;line-height:1.45;color:var(--lapiz);margin:-8px 0 16px}
+.aviso-campo:empty{display:none}
+/* Móvil: el paso deja abajo el alto de la barra fija, y lo que recibe el foco se acomoda por encima de ella */
+@media (max-width:820px){
+  .taller .paso{margin-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  html:has(.navega){scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+}
+
+/* Fase 2 de la revisión */
+/* Barra de abajo: «Anterior» sin el nombre del paso; «Siguiente» con el nombre en hasta dos líneas */
+@media (max-width:1180px){
+  .navega .nav-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .navega .nav-ant .nav-dir{font-size:.9375rem}
+  .navega .nav-sig .nav-paso{white-space:normal;text-overflow:clip;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+  .navega{grid-template-columns:auto fit-content(45%) minmax(0,1fr)}
+}
+/* Lo que escribe el estudiante va en letra de borrador; los datos (nombre, curso, fuentes) en la de la interfaz */
+.paso input[type="text"][data-c]:not(#f-autor):not(#f-curso){font-family:var(--t-borrador)}
+/* Botones de la portada y del documento: en el móvil, uno debajo del otro y a lo ancho */
+@media (max-width:680px){
+  .acciones{display:grid;grid-template-columns:minmax(0,1fr)}
+  .acciones .boton{width:100%}
+  .barra-doc .acciones{flex:1 1 100%}
+}
+/* «Me atasqué»: cada fila termina en una flecha, para que se lea como enlace */
+.lista-trabas a,.indice-trabas a{display:flex;align-items:center;gap:16px}
+.lista-trabas a::after,.indice-trabas a::after{content:"";flex:none;width:8px;height:8px;margin:0 8px 0 auto;border:solid var(--gris);border-width:2px 2px 0 0;transform:rotate(45deg)}
+/* En «Me atasqué» las filas bajan a su sección de la misma página: la flecha apunta hacia abajo */
+.indice-trabas a::after{transform:translateY(-2px) rotate(135deg)}
+/* «Ir al paso»: el botón llega a 44 px */
+.selector-fila .boton{min-width:48px;min-height:48px}
+/* Hoja del borrador en el móvil: agarradera arriba; la cabecera se arrastra hacia abajo para cerrar */
+.agarradera{display:none}
+@media (max-width:680px){
+  .dialogo-cab{padding-top:20px;touch-action:none;cursor:grab}
+  .agarradera{display:block;position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--borde-campo)}
+  dialog.hoja-dialogo.arrastrando{transition:none}
+  dialog.hoja-dialogo.arrastrando .dialogo-cab{cursor:grabbing}
+  dialog.hoja-dialogo[open]::backdrop{opacity:calc(1 - var(--arrastre,0))}
+  dialog.hoja-dialogo.arrastrando::backdrop{transition:none}
+}
+/* Fase 3 de la revisión */
+/* «Copiar» → «Copiada» sin cambiar el ancho del botón */
+.busqueda [data-copiar]{min-width:7.5em}
+/* Campos de extensión: números cortos */
+.extension .fila-campos.dos{max-width:360px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.extension .ayuda{margin:0 0 12px}
+/* Selector entre los dos ejemplos */
+.cambia-ejemplo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 24px}
+.cambia-ejemplo span{flex:1 0 100%;color:var(--gris)}
+.cambia-ejemplo a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1.5px solid var(--borde-campo);border-radius:var(--r);text-decoration:none;font-weight:600;color:var(--tinta)}
+.cambia-ejemplo a[aria-current="page"]{border-color:var(--tinta);box-shadow:inset 0 0 0 .5px var(--tinta);background:var(--resalte)}

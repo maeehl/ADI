@@ -35,7 +35,10 @@
   var paso = $("#paso"), rail = $("#rail"), selector = $("#selector"), aviso = $("#guardado");
   var vivo = $("#vivo"), vivoMovil = $("#vivo-movil"), vivoPalabras = $("#vivo-palabras");
   var dialogo = $("#dialogo"), ultimoConteo = "";
-  var parrafoActual = 0, editando = null;
+  // editando es la ficha de fuente abierta. Vive también en d.fichaEnCurso, así se guarda con todo lo demás
+  // y no se pierde al cambiar de paso ni al cerrar la página.
+  var parrafoActual = 0, editando = d.fichaEnCurso;
+  function ponerFicha(x) { editando = d.fichaEnCurso = x; }
 
   function pasoPorId(id) { for (var i = 0; i < PASOS.length; i++) if (PASOS[i].id === id) return PASOS[i]; return null; }
   function inv() { return d.tipo === "investigacion"; }
@@ -66,11 +69,14 @@
 
   /* ---------- Revisiones ---------- */
 
+  // Una pregunta abierta empieza con una palabra de pregunta; las de sí o no empiezan con un verbo.
+  var ABIERTA = /^¿?\s*(?:(?:y|pero|entonces),?\s+)?(?:(?:a|de|en|con|para|por|desde|hasta|según)\s+)?(?:qué|cómo|por qué|cuál|cuáles|cuánto|cuánta|cuántos|cuántas|quién|quiénes|dónde|cuándo|en qué medida|de qué (?:manera|forma|modo))(?=[\s?,]|$)/i;
+
   function chequeosEje() {
     var t = limpio(d.eje), n = A.palabras(t);
     if (inv()) return [
       { ok: /^¿[^?]+\?$/.test(t), txt: "Es una pregunta: empieza con ¿ y termina con ?" },
-      { ok: !!t && !/^¿\s*(es|son|hay|puede|pueden|debe|deben|deber[ií]a|deber[ií]an|existe|existen|tiene|tienen|est[aá]|est[aá]n|sirve|sirven|vale)(\s|\?)/i.test(t), txt: "No se responde con sí o no" },
+      { ok: ABIERTA.test(t), txt: "No se responde con sí o no" },
       { ok: n >= 8, txt: "Es concreta: tiene al menos 8 palabras" },
       { ok: !!t && !/(^|\s)(mejor|peor|te gusta|prefieres|deber[ií]a)(\s|\?|$)/i.test(t), txt: "Se responde con fuentes, no con gustos" }
     ];
@@ -82,6 +88,21 @@
     ];
   }
 
+  var PARTES = [["idea", "la idea"], ["evidencia", "la evidencia"], ["explicacion", "la explicación"]];
+  function faltanEn(p) { return PARTES.filter(function (x) { return !limpio(p[x[0]]); }).map(function (x) { return x[1]; }); }
+  function puntoVacio(p) { return !limpio(p.idea) && !limpio(p.evidencia) && !limpio(p.explicacion) && !limpio(p.conexion); }
+  function enLista(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1]; }
+  function nombrePunto(p) { var t = limpio(p.idea); if (!t) return ""; var w = t.split(" "); return " (“" + (w.length > 6 ? w.slice(0, 6).join(" ") + "…" : t.replace(/[.:;,]$/, "")) + "”)"; }
+  // La extensión que pidió el profesor, si la anotó: [mínimo, máximo] o null.
+  function extension() {
+    var a = parseInt(d.extMin, 10), b = parseInt(d.extMax, 10);
+    a = a > 0 ? a : 0; b = b > 0 ? b : 0;
+    if (!a && !b) return null;
+    if (a && b && a > b) { var x = a; a = b; b = x; }
+    return [a, b];
+  }
+  function rango(e) { return e[0] && e[1] ? e[0] + "–" + e[1] : e[0] ? "al menos " + e[0] : "hasta " + e[1]; }
+
   function citaEn(t) { return d.fuentes.some(function (f) { return A.apa.citada(f, t); }) || /\([^)]*\d{4}[^)]*\)/.test(t); }
 
   function chequeosFinales() {
@@ -89,8 +110,16 @@
     c.push({ ok: !!doc.titulo, txt: doc.titulo ? "Tiene título" : "Falta el título (sesión 5)" });
     var introOk = !!limpio(d.gancho) && !!limpio(d.contexto) && !!limpio(d.eje);
     c.push({ ok: introOk, txt: introOk ? "La introducción termina con tu " + nombreEje() : "La introducción necesita gancho, contexto y tu " + nombreEje() + " (sesiones 1 y 5)" });
-    var completos = d.puntos.filter(function (p) { return limpio(p.idea) && limpio(p.evidencia) && limpio(p.explicacion); }).length;
-    c.push({ ok: completos >= 2, txt: completos >= 2 ? "Tiene " + completos + " párrafos de desarrollo completos" : "Necesita al menos 2 párrafos de desarrollo completos; ahora tiene " + completos });
+    var completos = 0;
+    d.puntos.forEach(function (p, i) {
+      if (puntoVacio(p)) { c.push({ ok: false, txt: "El punto " + (i + 1) + " está vacío: escríbelo o quítalo en la sesión 3." }); return; }
+      var f = faltanEn(p);
+      if (!f.length) { completos++; return; }
+      c.push({ ok: false, txt: "Párrafo " + (i + 1) + nombrePunto(p) + ": " + (f.length === 1 ? "falta " : "faltan ") + enLista(f) + ". " + (f.length === 1 ? "Escríbela" : "Escríbelas") + " en la sesión 4." });
+    });
+    var escritos = d.puntos.filter(function (p) { return !puntoVacio(p); }).length;
+    if (escritos < 2) c.push({ ok: false, txt: "Necesita al menos 2 párrafos de desarrollo; ahora tiene " + escritos + ". Agrega otro punto en la sesión 3." });
+    else if (completos >= 2) c.push({ ok: true, txt: "Tiene " + completos + " párrafos de desarrollo completos" });
     d.puntos.forEach(function (p, i) {
       var t = doc.cuerpo[i];
       if (!t) return;
@@ -103,8 +132,11 @@
     else if (doc.sinCitar.length) c.push({ ok: false, txt: "Fuentes que guardaste pero no citas: " + doc.sinCitar.map(function (f) { return A.apa.cita(f); }).join(", ") + ". Cítalas o quítalas" });
     else c.push({ ok: true, txt: "Todas tus fuentes están citadas y aparecen en las referencias" });
     c.push({ ok: !!doc.cierre, txt: doc.cierre ? "Tiene conclusión" : "Falta la conclusión (sesión 5)" });
-    var r = inv() ? [1000, 3000] : [500, 1200], n = doc.palabras;
-    c.push({ ok: n >= r[0] && n <= r[1], txt: "Tiene " + n + " palabras. Un primer artículo de " + (inv() ? "investigación" : "opinión") + " suele pedir entre " + r[0] + " y " + r[1] + ", pero manda lo que diga tu profesor" });
+    var r = inv() ? [1000, 3000] : [500, 1200], n = doc.palabras, e = extension();
+    if (!e) c.push({ ok: n >= r[0] && n <= r[1], txt: "Tiene " + n + " palabras. Un primer artículo de " + (inv() ? "investigación" : "opinión") + " suele pedir entre " + r[0] + " y " + r[1] + ", pero manda lo que diga tu profesor. Si tu profesor pidió un largo, anótalo en «¿Qué te pidieron?»." });
+    else if (e[0] && n < e[0]) c.push({ ok: false, txt: "Tiene " + n + " palabras: te faltan " + (e[0] - n) + " para el mínimo de " + e[0] + " que pidió tu profesor." });
+    else if (e[1] && n > e[1]) c.push({ ok: false, txt: "Tiene " + n + " palabras: te sobran " + (n - e[1]) + " para el máximo de " + e[1] + " que pidió tu profesor." });
+    else c.push({ ok: true, txt: "Tiene " + n + " palabras: está dentro de lo que pidió tu profesor (" + rango(e) + ")." });
     return c;
   }
 
@@ -117,7 +149,7 @@
       case "buscar": return !!d.manual.buscar || d.fuentes.length > 0;
       case "fuentes": return d.fuentes.length >= minFuentes();
       case "puntos": return d.puntos.filter(function (p) { return limpio(p.idea); }).length >= 2;
-      case "parrafos": return d.puntos.length >= 2 && d.puntos.every(function (p) { return limpio(p.evidencia) && limpio(p.explicacion); });
+      case "parrafos": return d.puntos.length >= 2 && d.puntos.every(function (p) { return !faltanEn(p).length; });
       case "intro": return !!(limpio(d.gancho) && limpio(d.contexto));
       case "cierre": return !!limpio(d.respuesta);
       case "titulo": return !!limpio(d.titulo);
@@ -127,6 +159,12 @@
   }
 
   /* ---------- Piezas de HTML ---------- */
+
+  function campoExtension() {
+    function n(c, l) { return campo({ id: "f-" + c, label: l, tipo: "number", attrs: 'data-c="' + c + '" inputmode="numeric" min="0" step="50"', val: d[c] }); }
+    return '<fieldset class="extension mt-32"><legend>¿Cuántas palabras te pidieron?</legend><p class="ayuda">Míralo en la consigna. Si no lo dice, déjalo vacío.</p>' +
+      '<div class="fila-campos dos">' + n("extMin", "Mínimo") + n("extMax", "Máximo") + "</div></fieldset>";
+  }
 
   function h1(t) { return '<h1 id="titulo-paso" tabindex="-1">' + t + "</h1>"; }
   function intro(t) { return '<p class="intro-paso">' + t + "</p>"; }
@@ -161,6 +199,45 @@
     quitar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>'
   };
 
+  // Contracciones que salen al armar frases: «a el» → «al», «de el» → «del».
+  function contrae(t) { return t.replace(/\b([Aa]) el\b/g, "$1l").replace(/\b([Dd])e el\b/g, "$1el"); }
+  // Si el tema une dos cosas con «y» («el celular y el sueño de los jóvenes»), devuelve las dos.
+  function dosPartes(t) { var m = t.match(/^(.+?)\s+y\s+((?:el|la|los|las|lo|su|sus|mi|mis)\s.+)$/i); return m ? [m[1], m[2]] : null; }
+  function moldesPregunta() {
+    var t = limpio(d.tema) || "tu tema", q = sinEn(d.quien), donde = sinEn(d.donde), cuando = limpio(d.cuando);
+    var enDonde = donde && t.toLocaleLowerCase("es").indexOf(donde.toLocaleLowerCase("es")) < 0 ? " en " + donde : "";
+    var ab = dosPartes(t), m;
+    if (ab) m = [
+      "¿Cómo influye " + ab[0] + " en " + ab[1] + "?",
+      "¿Qué relación hay entre " + ab[0] + " y " + ab[1] + "?",
+      "¿Qué dicen los estudios sobre " + ab[0] + " y " + ab[1] + "?"
+    ];
+    else m = [
+      "¿Qué efectos tiene " + t + " en " + (q || "los estudiantes") + "?",
+      "¿Qué factores explican " + t + enDonde + "?",
+      "¿Qué relación hay entre " + t + " y el rendimiento escolar" + (q ? " de " + q : "") + "?",
+      "¿Cómo ha cambiado " + t + (cuando ? " " + cuando : enDonde) + "?"
+    ];
+    return m.map(contrae);
+  }
+  // Ideas de título: solo las que tienen entre 5 y 12 palabras.
+  function titulosSugeridos() {
+    var sug = [], e = limpio(d.eje), t = limpio(d.tema), ab = dosPartes(t);
+    if (inv()) {
+      sug.push(e);
+      if (ab) sug.push(contrae("¿Cómo influye " + ab[0] + " en " + ab[1] + "?"));
+      sug.push(mayus(temaRecortado()), mayus(t));
+    } else {
+      sug.push(mayus(e.split(/,?\s+(?:porque|ya que|pues|debido a|dado que)\s/i)[0].replace(/[.,]$/, "")));
+      sug.push(mayus(d.postura), mayus(t));
+    }
+    return sug.filter(function (x, i, a) { var n = A.palabras(x); return x && n >= 5 && n <= 12 && a.indexOf(x) === i; });
+  }
+
+  // Palabras clave para buscar: sin artículos ni palabras de enlace, y sin «mi».
+  var VACIAS = /^(el|la|los|las|lo|un|una|unos|unas|de|del|al|a|y|e|o|u|en|con|por|para|que|se|su|sus|mi|mis|tu|tus|como|sobre|entre|más|muy|hay|es|son)$/i;
+  function clave(s) { return limpio(s).replace(/[¿?¡!.,;:«»"“”()]/g, " ").split(/\s+/).filter(function (w) { return w && !VACIAS.test(w); }).join(" "); }
+
   function temaRecortado() {
     var t = limpio(d.tema);
     if (!t) return "";
@@ -179,7 +256,8 @@
         '<fieldset><legend class="vh">Tipo de trabajo</legend><div class="opciones">' +
         op("opinion", "Opinión", "Ensayo, columna o artículo de opinión: defiendes una idea con razones y pruebas.") +
         op("investigacion", "Investigación", "Informe, monografía o artículo de investigación: respondes una pregunta con lo que encuentras en fuentes.") +
-        "</div></fieldset>" +
+        '<p class="aviso-campo" id="aviso-tipo" role="alert"></p>' +
+        "</div></fieldset>" + campoExtension() +
         consejo("Si dudas", "Pregúntale a tu profesor si quiere que des tu opinión o que expliques lo que encontraste. Esa respuesta decide todo lo demás.");
     },
     tema: function () {
@@ -206,13 +284,7 @@
       var tema = temaRecortado();
       var vista = tema ? '<div class="vista"><span class="lbl">Tu tema</span><p class="borrador-texto">' + esc(tema) + "</p></div>" : "";
       if (inv()) {
-        var t = limpio(d.tema) || "tu tema", q = sinEn(d.quien), donde = sinEn(d.donde);
-        var moldes = [
-          "¿Cómo afecta " + t + " a " + (q || "los estudiantes") + "?",
-          "¿Qué factores explican " + t + (donde ? " en " + donde : "") + "?",
-          "¿Qué relación hay entre " + t + " y el rendimiento escolar" + (q ? " de " + q : "") + "?",
-          "¿Por qué " + t + " es un problema" + (q ? " para " + q : "") + "?"
-        ];
+        var moldes = moldesPregunta();
         return h1("Escribe tu pregunta") +
           intro("Tu pregunta es lo que vas a averiguar. Una buena pregunta no se responde con sí o no y se puede contestar con fuentes.") +
           vista + '<h2>Empieza con un molde</h2><p class="chico gris">Toca uno y después corrígelo con tus palabras.</p>' +
@@ -234,8 +306,8 @@
         consejo("Ojo", "Una tesis no es un tema. «El horario escolar» es un tema; «el colegio debería empezar a las 8:30, porque dormir poco nos hace aprender peor» es una tesis.");
     },
     buscar: function () {
-      var t = limpio(d.tema), q = sinEn(d.quien), donde = sinEn(d.donde);
-      var consultas = t ? ['"' + t + '"', q ? '"' + t + '" ' + q : "", t + (donde ? " " + donde : "") + " estudio"].filter(function (x, i, a) { return x && a.indexOf(x) === i; }) : [];
+      var t = clave(d.tema), lugar = clave(d.donde);
+      var consultas = t ? [t, t + " estudio", lugar ? t + " " + lugar : ""].filter(function (x, i, a) { return x && a.indexOf(x) === i; }) : [];
       var lista = consultas.length
         ? '<ul role="list" class="lista-limpia">' + consultas.map(function (c) {
           return '<li class="ficha busqueda"><p>' + esc(c) + '</p><div class="acciones"><button type="button" class="boton sec chico" data-copiar="' + esc(c) + '">Copiar</button><a class="boton-texto" href="https://scholar.google.com/scholar?hl=es&amp;q=' + encodeURIComponent(c) + '" target="_blank" rel="noopener">Buscar en Google Académico<span class="vh"> (se abre en otra pestaña)</span></a></div></li>';
@@ -252,7 +324,7 @@
         "<li>Sitios oficiales: ministerios y organismos como la OMS o la UNESCO.</li>" +
         "<li>La biblioteca de tu colegio o universidad: ayudar a buscar es parte de su trabajo.</li></ul>" +
         "<h2>Trucos</h2><ol>" +
-        "<li>Pon una frase entre comillas para buscarla exacta.</li>" +
+        "<li>Pon entre comillas solo un término de dos o tres palabras, como “rendimiento académico”. Si pones toda tu frase entre comillas, casi no salen resultados.</li>" +
         "<li>Agrega «estudio», «encuesta» o «investigación» para encontrar datos y no solo opiniones.</li>" +
         "<li>Si no sale nada, usa sinónimos o el término técnico: «rendimiento académico» en vez de «notas».</li>" +
         "<li>Antes de leer algo entero, mira quién lo escribió y de cuándo es.</li></ol>";
@@ -271,7 +343,9 @@
       return h1(titulo) + intro(texto) + eje +
         '<ol role="list" class="lista-limpia" id="lista-puntos"></ol>' +
         '<p><button type="button" class="boton sec" data-accion="nuevo-punto" id="nuevo-punto">Añadir un punto</button></p>' +
-        (inv() ? consejo("Un orden que funciona", "De lo general a lo particular: primero qué se sabe del tema, después los datos de tu caso.")
+        (inv() ? consejo("Cómo dividirla", "Hazte preguntas más chicas que, juntas, respondan la grande. Para «¿Cómo influye el celular en el sueño de los jóvenes?»: 1) ¿Cuánto duermen los jóvenes y cuánto deberían dormir? 2) ¿Qué hace el celular antes de dormir: la luz, las notificaciones, el tiempo? 3) ¿Qué encontraron los estudios que compararon a quienes lo usan y a quienes no?") +
+            '<p><a href="atascado.html#partes">Más ayuda en “Me atasqué”</a></p>' +
+            consejo("Un orden que funciona", "De lo general a lo particular: primero qué se sabe del tema, después los datos de tu caso.")
           : consejo("Suma puntos", "Incluir un contraargumento muestra que conoces la otra postura. Ponlo como penúltimo párrafo y respóndelo con evidencia."));
     },
     parrafos: function () {
@@ -326,14 +400,7 @@
         consejo("Ojo", "No metas ideas ni fuentes nuevas en la conclusión: si algo es importante, va en un párrafo de desarrollo.");
     },
     titulo: function () {
-      var sug = [], e = limpio(d.eje);
-      if (inv()) { if (e) sug.push(e); if (temaRecortado()) sug.push(mayus(temaRecortado())); }
-      else {
-        var corta = e.split(/,?\s+(?:porque|ya que|pues|debido a|dado que)\s/i)[0].replace(/[.,]$/, "");
-        if (corta) sug.push(mayus(corta));
-        if (limpio(d.postura)) sug.push(mayus(d.postura));
-      }
-      sug = sug.filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+      var sug = titulosSugeridos();
       return h1("Ponle título") +
         intro("Un buen título dice el tema y tu postura o tu pregunta, en 5 a 12 palabras.") +
         campoD("titulo", "Título", "", false, "") +
@@ -343,6 +410,7 @@
     revisar: function () {
       return h1("Revisa antes de entregar") +
         intro("Lo primero lo revisa ADI. Lo segundo solo puedes revisarlo tú.") +
+        campoExtension() +
         '<h2>Lo que revisa ADI</h2><ul role="list" class="revision" id="rev-final"></ul>' +
         '<h2>Lo que revisas tú</h2><ul role="list" class="chequeos">' + MANUAL.map(function (m) {
           return '<li><label><input type="checkbox" data-m="' + m[0] + '"' + (d.manual[m[0]] ? " checked" : "") + ">" + esc(m[1]) + "</label></li>";
@@ -365,6 +433,9 @@
 
   /* ---------- Fuentes ---------- */
 
+  // El año de una fuente con más de diez años, o 0.
+  function vieja(f) { var y = parseInt(limpio(f.anio), 10); return y > 1000 && y < new Date().getFullYear() - 10 ? y : 0; }
+
   function confianza(f) {
     var n = ["autor", "fecha", "respaldo"].filter(function (c) { return f.checks && f.checks[c]; }).length;
     if (n === 3) return "Pasa el chequeo rápido";
@@ -380,7 +451,7 @@
       (n < m ? " Para un artículo de " + (inv() ? "investigación" : "opinión") + " te recomendamos al menos " + m + "." : "");
     lista.innerHTML = d.fuentes.map(function (f) {
       var c = esc(A.apa.cita(f));
-      return '<li class="ficha"><p class="ref">' + A.apa.referencia(f) + '</p><div class="meta"><span>Cita: ' + c + "</span><span>" + confianza(f) + "</span>" +
+      return '<li class="ficha"><p class="ref">' + A.apa.referencia(f) + '</p><div class="meta"><span>Cita: ' + c + "</span><span>" + confianza(f) + "</span>" + (vieja(f) ? "<span>Más de diez años</span>" : "") +
         '<button type="button" class="boton-texto" data-accion="editar-fuente" data-id="' + esc(f.id) + '">Editar<span class="vh"> ' + c + "</span></button>" +
         '<button type="button" class="boton-texto peligro" data-accion="quitar-fuente" data-id="' + esc(f.id) + '">Quitar<span class="vh"> ' + c + "</span></button></div>" +
         (limpio(f.nota) ? '<p class="chico gris">Lo que anotaste: ' + esc(f.nota) + "</p>" : "") + "</li>";
@@ -396,8 +467,10 @@
       "<h2>" + (f.nuevo ? "Nueva fuente" : "Editar fuente") + "</h2>" +
       "<fieldset><legend>¿Qué es?</legend>" + radio("articulo", "Artículo de revista") + radio("libro", "Libro") + radio("web", "Página web o informe en línea") + "</fieldset>" +
       fc("autores", "Autores", "Uno por línea, así: Apellido, Nombre. Si es una institución, escribe solo su nombre, por ejemplo: Ministerio de Educación.", true, "Pérez, Ana\nGómez, Luis", "corto") +
+      '<p class="aviso-campo" id="aviso-autores" aria-live="polite"></p>' +
       '<div class="fila-campos">' + fc("anio", "Año", "Si no tiene fecha, déjalo vacío.", false, "2022") +
       (t === "articulo" ? fc("volumen", "Volumen", "", false, "14") + fc("numero", "Número", "", false, "2") : "") + "</div>" +
+      '<p class="aviso-campo" id="aviso-anio" aria-live="polite"></p>' +
       fc("titulo", "Título (obligatorio)", "", false, "") +
       (t === "articulo" ? '<div class="fila-campos dos">' + fc("medio", "Revista", "", false, "") + fc("paginas", "Páginas", "", false, "45–60") + "</div>" : "") +
       (t === "libro" ? fc("editorial", "Editorial", "", false, "") : "") +
@@ -420,8 +493,17 @@
     if (limpio(editando.titulo) || limpio(editando.autores)) r.innerHTML = A.apa.referencia(editando);
     else r.textContent = "Llena los datos y aquí aparece la referencia.";
     c.textContent = A.apa.cita(editando);
+    var ava = $("#aviso-anio"), y = vieja(editando);
+    if (ava) ava.textContent = y ? "Esta fuente es de " + y + ": tiene más de diez años. Sirve si es un clásico del tema; si no, busca una más reciente." : "";
+    // Aviso junto al campo de autores cuando la línea no se entiende o trae "et al."
+    var av = $("#aviso-autores");
+    if (av) {
+      var x = A.apa.avisosAutores(editando.autores);
+      av.textContent = x.ambiguo ? "¿Son varios autores? Pon uno por línea." : x.etAl ? "En las referencias van todos los autores, hasta 20. Escribe los demás, uno por línea." : "";
+    }
   }
 
+  var CAMPOS_FICHA = ["autores", "anio", "titulo", "medio", "volumen", "numero", "paginas", "editorial", "enlace", "nota"];
   function copiaFuente(f) {
     var o = JSON.parse(JSON.stringify(f));
     o.checks = o.checks || {};
@@ -483,7 +565,7 @@
 
   function htmlVivo() {
     var doc = A.armar(d), h = "";
-    function falta(t) { return '<p class="falta lapiz">' + t + "</p>"; }
+    function falta(t) { return '<p class="falta">' + A.marcaSesion(t) + "</p>"; }
     h += doc.titulo ? "<h3>" + esc(doc.titulo) + "</h3>" : falta("Aquí va tu título (sesión 5)");
     if (doc.autor || doc.curso) h += '<p class="datos-doc">' + esc([doc.autor, doc.curso].filter(Boolean).join(", ")) + "</p>";
     if (doc.intro) {
@@ -509,7 +591,8 @@
   }
 
   function pintarVivo() {
-    var r = htmlVivo(), txt = r.palabras + (r.palabras === 1 ? " palabra" : " palabras");
+    var r = htmlVivo(), e = extension();
+    var txt = e && e[0] && e[1] ? r.palabras + " de " + e[0] + "–" + e[1] + " palabras" : r.palabras + (r.palabras === 1 ? " palabra" : " palabras");
     vivo.innerHTML = r.html;
     vivoPalabras.textContent = txt;
     ultimoConteo = txt;
@@ -539,7 +622,7 @@
   function navega(i) {
     var prev = PASOS[i - 1], next = PASOS[i + 1];
     return '<div class="navega">' +
-      (prev ? '<button type="button" class="boton sec nav-ant" data-ir="' + prev.id + '"><span class="nav-dir">Anterior:</span> <span class="nav-paso">' + esc(prev.nombre) + "</span></button>" : '<span class="nav-ant"></span>') +
+      (prev ? '<button type="button" class="boton sec nav-ant" data-ir="' + prev.id + '"><span class="nav-dir">Anterior<span class="nav-oculto">:</span></span> <span class="nav-paso nav-oculto">' + esc(prev.nombre) + "</span></button>" : '<span class="nav-ant"></span>') +
       '<button type="button" class="boton sec abrir-borrador" data-accion="borrador"><span class="nav-dir">Ver mi borrador</span> <span class="nav-paso num">(' + (ultimoConteo || "0 palabras") + ")</span></button>" +
       (next ? '<button type="button" class="boton nav-sig" data-ir="' + next.id + '"><span class="nav-dir">Siguiente:</span> <span class="nav-paso">' + esc(next.nombre) + "</span></button>" : '<a class="boton nav-sig" href="borrador.html"><span class="nav-paso">Ver mi documento</span></a>') +
       "</div>";
@@ -555,6 +638,8 @@
     pintarVivo();
     document.title = p.nombre + " | Taller | ADI";
     if (enfocar) {
+      // Un toque que llega justo después de cambiar de paso venía dirigido al paso anterior: se ignora.
+      tocadoHasta = Date.now() + 350;
       for (var k = 0; k < paso.children.length; k++) if (!paso.children[k].classList.contains("navega")) entra(paso.children[k], 150, false);
       var h = $("#titulo-paso");
       window.scrollTo(0, 0);
@@ -575,20 +660,20 @@
     if (t.tagName === "SELECT" || t.type === "radio" || t.type === "checkbox") return;
     if (ds.c) { d[ds.c] = t.value; guardar(); if (ACTUALIZA[d.paso]) ACTUALIZA[d.paso](); }
     else if (ds.p) { var p = d.puntos[+ds.i]; if (!p) return; p[ds.p] = t.value; guardar(); if (ACTUALIZA[d.paso]) ACTUALIZA[d.paso](); }
-    else if (ds.f && editando) { editando[ds.f] = t.value; previaFuente(); if (ds.f === "titulo" && limpio(t.value)) { t.removeAttribute("aria-invalid"); $("#estado-fuente").textContent = ""; } }
+    else if (ds.f && editando) { editando[ds.f] = t.value; guardar(); previaFuente(); if (ds.f === "titulo" && limpio(t.value)) { t.removeAttribute("aria-invalid"); $("#estado-fuente").textContent = ""; } }
   }
 
   function onChange(e) {
     var t = e.target, ds = t.dataset;
-    if (ds.c && t.type === "radio") { d[ds.c] = t.value; guardar(); }
+    if (ds.c && t.type === "radio") { d[ds.c] = t.value; guardar(); var avt = $("#aviso-tipo"); if (avt) avt.textContent = ""; }
     else if (ds.p === "fuente") { d.puntos[+ds.i].fuente = t.value; guardar(); }
     else if (ds.p === "contra") { d.puntos[+ds.i].contra = t.checked; guardar(); }
     else if (ds.f === "tipo" && editando) {
-      editando.tipo = t.value;
+      editando.tipo = t.value; guardar();
       pintarPaso(false);
       var r = paso.querySelector('input[name="tipo-fuente"][value="' + t.value + '"]'); if (r) r.focus();
     }
-    else if (ds.chk && editando) { editando.checks[ds.chk] = t.checked; }
+    else if (ds.chk && editando) { editando.checks[ds.chk] = t.checked; guardar(); }
     else if (ds.m) { d.manual[ds.m] = t.checked; guardar(); ACTUALIZA.revisar(); }
   }
 
@@ -613,15 +698,27 @@
 
   function porId(id) { var r = null; d.fuentes.forEach(function (x) { if (x.id === id) r = x; }); return r; }
 
+  var tocadoHasta = 0, deshacer = null;
   function onClick(e) {
     var b = e.target.closest("button");
     if (!b || !paso.contains(b)) return;
+    if (e.detail > 0 && Date.now() < tocadoHasta) { e.preventDefault(); return; }
     if (b.closest("[inert]")) return; // una lista que está terminando de animar no acepta otro toque
     var ds = b.dataset;
+    // Sin tipo de trabajo no se sigue: los pasos siguientes dependen de él.
+    if (ds.ir && d.paso === "tipo" && !d.tipo && b.classList.contains("nav-sig")) {
+      var av = $("#aviso-tipo"); if (av) av.textContent = "Elige Opinión o Investigación para seguir.";
+      var r0 = paso.querySelector('input[name="tipo"]'); if (r0) { r0.focus({ preventScroll: true }); r0.closest(".opciones").scrollIntoView({ block: "center" }); }
+      return;
+    }
     if (ds.ir) { irA(ds.ir); return; }
     if (ds.copiar) {
-      if (navigator.clipboard) navigator.clipboard.writeText(ds.copiar).then(function () { decir("Búsqueda copiada: pégala en el buscador"); }, function () { decir("No se pudo copiar. Selecciona el texto y cópialo a mano."); });
-      else decir("Tu navegador no deja copiar desde aquí. Selecciona el texto y cópialo a mano.");
+      if (!d.manual.buscar) { d.manual.buscar = true; guardar(); }
+      A.copiar(ds.copiar).then(function () {
+        decir("Búsqueda copiada: pégala en el buscador");
+        b.textContent = "Copiada"; clearTimeout(b._t);
+        b._t = setTimeout(function () { b.textContent = "Copiar"; }, 2000);
+      }, function () { decir("No se pudo copiar. Selecciona el texto y cópialo a mano."); });
       return;
     }
     if (ds.poner) {
@@ -629,16 +726,32 @@
       if (!el) return;
       if (ds.modo === "inicio") { insertarEn(el, ds.valor, true); return; }
       if (ds.modo === "si-vacio" && limpio(el.value)) { el.focus(); decir("Ya escribiste tu gancho. Bórralo si quieres usar otro molde."); return; }
+      var antes = el.value;
       el.value = ds.valor;
       el.focus();
+      // Si la idea reemplazó algo que el estudiante ya había escrito, se puede deshacer.
+      var avp = el.parentNode.querySelector(".aviso-poner"); if (avp) avp.remove();
+      if (limpio(antes) && antes !== ds.valor) {
+        deshacer = { id: el.id, valor: antes };
+        el.insertAdjacentHTML("afterend", '<p class="aviso-campo aviso-poner" role="status">Cambiamos tu ' + (ds.poner === "tema" ? "tema" : "texto") + ' por la idea que tocaste. <button type="button" class="boton-texto" data-accion="deshacer-poner">Deshacer</button></p>');
+      }
       if (el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length);
       el.dispatchEvent(new Event("input", { bubbles: true }));
       return;
     }
     var i = +ds.i, f, p;
     switch (ds.accion) {
+      case "deshacer-poner":
+        var de = deshacer && document.getElementById(deshacer.id);
+        b.closest(".aviso-poner").remove();
+        if (!de) return;
+        de.value = deshacer.valor; deshacer = null;
+        de.dispatchEvent(new Event("input", { bubbles: true }));
+        de.focus();
+        decir("Listo: volvió lo que habías escrito");
+        break;
       case "borrador":
-        vivoMovil.innerHTML = htmlVivo().html; dialogo.showModal();
+        vivoMovil.innerHTML = htmlVivo().html; dialogo.style.removeProperty("transform"); dialogo.showModal();
         break;
       case "armar-tesis":
         var po = limpio(d.postura), ra = limpio(d.razon).replace(/\.$/, "");
@@ -648,17 +761,17 @@
         decir("Listo: tu tesis quedó escrita abajo. Corrígela si hace falta.");
         break;
       case "nueva-fuente":
-        editando = { nuevo: true, id: A.nuevoId(), tipo: "articulo", autores: "", anio: "", titulo: "", medio: "", volumen: "", numero: "", paginas: "", editorial: "", enlace: "", nota: "", checks: {} };
+        ponerFicha({ nuevo: true, id: A.nuevoId(), tipo: "articulo", autores: "", anio: "", titulo: "", medio: "", volumen: "", numero: "", paginas: "", editorial: "", enlace: "", nota: "", checks: {} });
         pintarPaso(false); $("#ff-autores").focus();
         break;
       case "editar-fuente":
         f = porId(ds.id);
         if (!f) return;
-        editando = copiaFuente(f); editando.nuevo = false;
+        ponerFicha(copiaFuente(f)); editando.nuevo = false; guardar();
         pintarPaso(false); $("#form-fuente").scrollIntoView({ block: "start" }); $("#ff-autores").focus();
         break;
       case "cancelar-fuente":
-        editando = null; pintarPaso(false); $("#nueva-fuente").focus();
+        ponerFicha(null); guardar(); pintarPaso(false); $("#nueva-fuente").focus();
         break;
       case "guardar-fuente":
         if (!limpio(editando.titulo)) {
@@ -670,7 +783,7 @@
         if (editando.nuevo) d.fuentes.push(limpia);
         else d.fuentes = d.fuentes.map(function (x) { return x.id === limpia.id ? limpia : x; });
         var eraNueva = editando.nuevo;
-        editando = null; guardar(); pintarPaso(false); $("#nueva-fuente").focus();
+        ponerFicha(null); guardar(); pintarPaso(false); $("#nueva-fuente").focus();
         if (eraNueva) { var nf = paso.querySelector('[data-accion="editar-fuente"][data-id="' + limpia.id + '"]'); entra(nf && nf.closest("li"), 200, true); }
         decir("Fuente guardada: " + A.apa.cita(limpia));
         break;
@@ -679,7 +792,7 @@
         if (!f || !window.confirm("¿Quitar la fuente " + A.apa.cita(f) + "? Si la citaste en un párrafo, la cita se queda en el texto.")) return;
         d.fuentes = d.fuentes.filter(function (x) { return x !== f; });
         d.puntos.forEach(function (x) { if (x.fuente === f.id) x.fuente = ""; });
-        if (editando && editando.id === f.id) editando = null;
+        if (editando && editando.id === f.id) ponerFicha(null);
         guardar();
         var fichaQ = b.closest("li"), nb0 = $("#nueva-fuente") || $("#ff-autores"); if (nb0) nb0.focus();
         sale(fichaQ, function () {
@@ -727,14 +840,22 @@
   paso.addEventListener("input", onInput);
   paso.addEventListener("change", onChange);
   paso.addEventListener("click", onClick);
+  // Abrir un buscador o un sitio desde «Dónde buscar» también cuenta como haber usado el paso.
+  paso.addEventListener("click", function (e) {
+    if (d.paso === "buscar" && !d.manual.buscar && e.target.closest('a[target="_blank"]')) { d.manual.buscar = true; guardar(); }
+  });
   $("#ir-paso").addEventListener("click", function () { irA(selector.value); });
+  // Con el dedo o el ratón, elegir un paso ya lleva a él. Con el teclado no: las flechas cambian la opción
+  // en algunos navegadores y moverían de paso sin querer; ahí se usa el botón «Ir».
+  selector.addEventListener("change", function () { if (!document.documentElement.hasAttribute("data-teclado")) irA(selector.value); });
 
   window.addEventListener("hashchange", function () {
     var id = location.hash.slice(1);
     if (!pasoPorId(id)) return;
-    if (id !== d.paso) editando = null;
+    // Una ficha nueva que quedó vacía no vale la pena guardarla; una con algo escrito se queda para cuando vuelvas.
+    if (d.paso === "buscar" && id !== "buscar") d.manual.buscar = true;
+    if (id !== d.paso && editando && editando.nuevo && !CAMPOS_FICHA.some(function (c) { return limpio(editando[c]); })) ponerFicha(null);
     d.paso = id;
-    if (id === "buscar") d.manual.buscar = true;
     sinGuardar = !A.guardar(d);
     pintarPaso(true);
   });
@@ -761,7 +882,7 @@
       try { datos = JSON.parse(r.result); } catch (err) { datos = null; }
       if (!datos || typeof datos !== "object" || datos.version !== 1) { aviso.classList.add("mal"); aviso.textContent = "Ese archivo no es una copia de ADI."; return; }
       if (!window.confirm("Esto reemplaza lo que tienes ahora en el taller por la copia. ¿Seguir?")) return;
-      d = A.normaliza(datos); editando = null; parrafoActual = 0;
+      d = A.normaliza(datos); editando = d.fichaEnCurso; parrafoActual = 0;
       guardar();
       if (location.hash.slice(1) === d.paso) pintarPaso(true); else location.hash = d.paso;
       decir("Copia abierta");
@@ -777,6 +898,47 @@
   });
 
   $("#cerrar-dialogo").addEventListener("click", function () { dialogo.close(); });
+
+  /* Arrastrar la hoja hacia abajo para cerrarla (solo en el móvil, donde es una hoja).
+     Mientras el dedo está abajo, la hoja sigue al dedo 1:1; al soltar, se cierra si bajó más de un
+     tercio o si el gesto fue rápido, y si no vuelve a su sitio con la transición de la hoja. */
+  (function () {
+    var cab = dialogo.querySelector(".dialogo-cab"), hoja = matchMedia("(max-width:680px)"), quieto = matchMedia("(prefers-reduced-motion: reduce)");
+    var y0 = 0, dy = 0, alto = 1, marcas = [], activo = false;
+    cab.addEventListener("pointerdown", function (e) {
+      if (!hoja.matches || e.target.closest("button") || (e.pointerType === "mouse" && e.button !== 0) || activo) return;
+      activo = true; y0 = e.clientY; dy = 0; alto = dialogo.offsetHeight || 1; marcas = [[e.timeStamp, e.clientY]];
+      try { cab.setPointerCapture(e.pointerId); } catch (err) { /* puntero ya soltado */ }
+      dialogo.classList.add("arrastrando");
+    });
+    cab.addEventListener("pointermove", function (e) {
+      if (!activo) return;
+      dy = e.clientY - y0;
+      var mov = dy < 0 ? dy * 0.2 : dy; // hacia arriba no hay más hoja: resiste
+      dialogo.style.transform = "translateY(" + mov + "px)";
+      dialogo.style.setProperty("--arrastre", Math.max(0, Math.min(1, dy / alto)).toFixed(3));
+      marcas.push([e.timeStamp, e.clientY]); if (marcas.length > 5) marcas.shift();
+    });
+    function soltar() {
+      if (!activo) return;
+      activo = false;
+      var a = marcas[0], b = marcas[marcas.length - 1];
+      var vel = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; // px por ms
+      var cierra = dy > alto / 3 || (dy > 10 && vel > 0.5);
+      dialogo.classList.remove("arrastrando");
+      dialogo.style.removeProperty("--arrastre");
+      // Con movimiento reducido la hoja no se desliza: se desvanece donde la soltaste, sin volver arriba primero.
+      if (cierra && quieto.matches) {
+        dialogo.close();
+        setTimeout(function () { dialogo.style.removeProperty("transform"); }, 250);
+        return;
+      }
+      dialogo.style.removeProperty("transform");
+      if (cierra) dialogo.close();
+    }
+    cab.addEventListener("pointerup", soltar);
+    cab.addEventListener("pointercancel", soltar);
+  })();
   // Al cerrar la hoja, el foco vuelve al botón que la abrió (con Cerrar o con Escape).
   // Escape cierra la hoja al instante (teclado: sin animación).
   dialogo.addEventListener("cancel", function () { dialogo.classList.add("sin-mov"); });
@@ -791,7 +953,7 @@
   window.addEventListener("storage", function (e) {
     if (e.key !== null && e.key !== "adi-taller") return;
     var aqui = d.paso;
-    d = A.leer(); d.paso = aqui;
+    d = A.leer(); d.paso = aqui; editando = d.fichaEnCurso;
     var activo = document.activeElement;
     if (activo && paso.contains(activo) && /^(INPUT|TEXTAREA|SELECT)$/.test(activo.tagName)) { pintarVivo(); pintarRail(); return; }
     pintarPaso(false);
@@ -802,7 +964,6 @@
   var inicial = location.hash.slice(1);
   if (pasoPorId(inicial)) d.paso = inicial;
   else history.replaceState(null, "", "#" + d.paso);
-  if (d.paso === "buscar") d.manual.buscar = true;
   sinGuardar = !A.guardar(d);
   if (sinGuardar) { aviso.textContent = AVISO_FALLO; aviso.classList.add("mal"); }
   pintarPaso(false);
