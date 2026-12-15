@@ -1,5 +1,7 @@
 # ADI: el taller de tu primer artículo
 
+**Úsalo aquí:** https://maeehl.github.io/ADI/
+
 Sitio estático en español para estudiantes de 15 a 20 años que tienen que escribir su primer artículo
 de opinión o de investigación. No es una guía para leer: es un taller donde el estudiante **escribe**
 su artículo, sesión a sesión, y termina con un documento completo con citas y referencias APA 7.
