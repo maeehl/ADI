@@ -12,7 +12,7 @@ su artículo, sesión a sesión, y termina con un documento completo con citas y
 | `taller.html` | La herramienta: 12 pasos en 6 sesiones y el borrador vivo al lado |
 | `borrador.html` | El documento armado: copiar, descargar para Word (.doc) o imprimir / PDF |
 | `ejemplo.html` | Un artículo de opinión terminado con notas en lápiz rojo al margen |
-| `atascado.html` | «Me trabé»: ocho bloqueos comunes y a qué paso del taller volver |
+| `atascado.html` | «Me atasqué»: ocho bloqueos comunes y a qué paso del taller volver |
 | `404.html` | Página no encontrada |
 
 ## Cómo funciona

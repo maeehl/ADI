@@ -24,6 +24,8 @@
   --sombra-control:0 0 0 1px var(--linea),0 1px 2px rgba(30,26,43,.08);
   --sombra-pulsable:0 1px 2px rgba(30,26,43,.08);
   --sombra-menu:0 16px 24px -16px rgba(30,26,43,.25);
+  --sombra-boton:inset 0 1px 0 rgba(255,255,255,.14),0 1px 2px rgba(30,26,43,.18),0 4px 12px -6px rgba(30,26,43,.4);
+  --filo-hoja:0 0 0 1px rgba(30,26,43,.05);
   --superficie:#F4F3F8;
   --cab-fondo:rgba(232,230,239,.82);
   /* Movimiento: curvas de Emil Kowalski. --curva queda como alias para los cambios de color. */
@@ -65,7 +67,7 @@ time,.num{font-variant-numeric:tabular-nums}
 .cabecera{position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px);background:var(--cab-fondo);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid var(--linea)}
 .cab-fila{display:flex;align-items:center;gap:24px;min-height:64px}
 .marca{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:1.25rem;text-decoration:none;letter-spacing:-.01em}
-.marca svg{width:28px;height:28px}
+.marca .psi{width:28px;height:28px;color:var(--gris)}
 .nav{margin-left:auto}
 .nav ul{display:flex;gap:4px;list-style:none;margin:0;padding:0}
 .nav a{display:block;padding:8px 12px;border-radius:var(--r-chico);text-decoration:none;font-size:.9375rem;font-weight:600;color:var(--gris);transition:background-color .15s var(--curva),color .15s var(--curva)}
@@ -472,6 +474,8 @@ a.boton,.lista-trabas a,.indice-trabas a,.nav a{-webkit-touch-callout:none}
     --sombra-control:0 0 0 1px var(--linea),0 1px 2px rgba(0,0,0,.4);
     --sombra-pulsable:0 1px 2px rgba(0,0,0,.4);
     --sombra-menu:0 16px 24px -16px rgba(0,0,0,.6);
+    --sombra-boton:inset 0 1px 0 rgba(255,255,255,.5),0 1px 2px rgba(0,0,0,.4);
+    --filo-hoja:0 0 0 1px rgba(255,255,255,.06);
     --cab-fondo:rgba(21,18,29,.8); --marca-fondo:#2C2640;
     color-scheme:dark;
   }
@@ -480,7 +484,6 @@ a.boton,.lista-trabas a,.indice-trabas a,.nav a{-webkit-touch-callout:none}
   .revision li.ok::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315121D' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
   .revision li.mal::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315121D' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M12 6v7M12 18h.01'/%3E%3C/svg%3E")}
   /* El cuadro del logo se separa del fondo con un tono un poco más claro */
-  .marca svg rect{fill:var(--marca-fondo)}
 }
 
 /* ---------- Movimiento ----------
@@ -556,3 +559,25 @@ dialog.hoja-dialogo:not([open]),dialog.hoja-dialogo:not([open])::backdrop,.nav:n
 .navega .abrir-borrador,.vivo,#conteo{font-variant-numeric:tabular-nums}
 /* 4. Con el teclado nada se anima: el menú y la hoja aparecen y se van al instante */
 html[data-teclado] .nav ul,html[data-teclado] dialog.hoja-dialogo,html[data-teclado] dialog.hoja-dialogo::backdrop{transition:none}
+
+/* ---------- Pulido: más fino, menos pesado ----------
+   Pesos medios en vez de negrita plena, filetes de 1 px, números de sesión livianos,
+   botones con un brillo mínimo arriba y una sombra corta abajo, y la hoja con un filo casi invisible. */
+h1,h2{font-weight:650}
+h3{font-weight:650;letter-spacing:-.005em}
+p,li,dd{text-wrap:pretty}
+.portada{padding:80px 0 96px}
+.boton{font-weight:650;box-shadow:var(--sombra-boton)}
+.boton.sec{border-width:1.5px;box-shadow:none;background:color-mix(in srgb,var(--hoja) 55%,transparent)}
+.boton:disabled{box-shadow:none}
+.hoja{box-shadow:var(--filo-hoja),var(--sombra-hoja)}
+.sesiones li::before{font-weight:300;color:var(--gris);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.sesiones h3{margin-top:6px}
+.datos div{border-top:1px solid var(--linea);padding-top:16px}
+.datos dt{font-weight:650}
+.lista-trabas a{border-radius:var(--r-chico);transition:background-color .15s ease}
+@media (hover:hover) and (pointer:fine){
+  .lista-trabas a:hover{background:color-mix(in srgb,var(--hoja) 60%,transparent)}
+}
+.cabeza-franja p{max-width:58ch}
+.marca{font-weight:650;letter-spacing:.01em}

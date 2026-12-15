@@ -17,7 +17,7 @@ Las versiones anteriores están en `_anteriores/` y no se reutiliza nada de ella
 | `taller.html` | La herramienta: seis sesiones con pasos; a un lado, el borrador que se va armando con lo que escribes |
 | `borrador.html` | El documento terminado: copiar, descargar en Word (.doc) o imprimir / guardar como PDF |
 | `ejemplo.html` | Un artículo de opinión terminado, con notas en lápiz rojo que explican por qué está cada parte |
-| `atascado.html` | «Me trabé»: los ocho bloqueos más comunes, cada uno con qué hacer y a qué paso del taller volver |
+| `atascado.html` | «Me atasqué»: los ocho bloqueos más comunes, cada uno con qué hacer y a qué paso del taller volver |
 | `404.html` | Página no encontrada |
 
 ## Las seis sesiones del taller

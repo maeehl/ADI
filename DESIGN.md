@@ -5,6 +5,8 @@ El sistema fijo de ADI. Toda página nueva y todo cambio lo lee primero. Se camb
 ## Sistema
 - Género: editorial, con el taller como pantalla de app.
 - Mundo: un borrador sobre el escritorio que corrige una profesora amable. Escritorio lila grisáceo, hojas casi blancas, tinta violeta oscura, lápiz rojo solo para notas y subrayados.
+- Logo: la letra griega ψ (psi minúscula) en `--gris`, dibujada en SVG para que se vea igual en todos los equipos, junto a «ADI».
+- Pesos: títulos y botones en 650 (no 700); números de sesión en 300 y gris.
 - Público: estudiantes de 15 a 20 años, casi siempre en el móvil. Moderno y cuidado, pero el texto que escriben es lo importante.
 - Límites: HTML, CSS y JavaScript sin frameworks, sin dependencias, sin compilar. Se abre con doble clic, funciona sin conexión y no pierde lo guardado en `localStorage` (`adi-taller`, versión 1).
 
