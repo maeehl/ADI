@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taller | ADI</title>
+<meta name="description" content="Escribe tu artículo sesión a sesión: tema, tesis o pregunta, fuentes en APA 7, párrafos, introducción, conclusión y revisión.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#E8E6EF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15121D">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ADI">
+<meta property="og:locale" content="es_LA">
+<meta property="og:title" content="Taller | ADI">
+<meta property="og:description" content="Escribe tu artículo sesión a sesión: tema, tesis o pregunta, fuentes en APA 7, párrafos, introducción, conclusión y revisión.">
+<meta property="og:image" content="img/og.png">
+<meta property="og:image:alt" content="Una hoja de borrador con notas en lápiz rojo y el texto: Tu primer artículo, escrito aquí">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/adi.css">
+<script src="js/nucleo.js" defer></script>
+<script src="js/taller.js" defer></script>
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="cabecera">
+ <div class="envoltura cab-fila">
+  <a class="marca" href="index.html" aria-label="ADI, inicio"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#1E1A2B"/><path d="M15 47 28 15h5l13 32M20 35h20" fill="none" stroke="#FDFDFE" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 47l6 6 12-17" fill="none" stroke="#F0645C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>ADI</a>
+  <button class="menu-boton boton sec chico" type="button" aria-expanded="false" aria-controls="menu-principal">Menú</button>
+  <nav class="nav" aria-label="Principal"><ul id="menu-principal" role="list"><li><a href="taller.html" aria-current="page">Taller</a></li><li><a href="ejemplo.html">Ejemplo</a></li><li><a href="atascado.html">Me trabé</a></li><li><a href="borrador.html">Mi documento</a></li></ul></nav>
+ </div>
+</header>
+<main id="contenido" class="envoltura taller">
+ <nav class="rail" aria-label="Sesiones del taller">
+  <p class="rail-titulo">Tu artículo</p>
+  <ol id="rail" role="list"></ol>
+  <div class="rail-pie">
+   <a class="boton-texto" href="borrador.html">Ver mi documento</a>
+   <button class="boton-texto" type="button" id="exportar">Descargar una copia</button>
+   <button class="boton-texto" type="button" id="importar">Abrir una copia</button>
+   <input type="file" id="archivo" accept="application/json,.json" hidden>
+   <button class="boton-texto peligro" type="button" id="reiniciar">Empezar de nuevo</button>
+  </div>
+ </nav>
+ <div>
+  <div class="selector-movil">
+   <label for="selector">Ir al paso</label><div class="selector-fila"><select id="selector"></select><button type="button" class="boton sec chico" id="ir-paso">Ir</button></div>
+  </div>
+  <section class="paso" id="paso" aria-labelledby="titulo-paso">
+   <h1 id="titulo-paso">Taller</h1>
+   <noscript><p class="intro-paso">El taller necesita JavaScript para guardar lo que escribes. Actívalo en tu navegador y vuelve a cargar la página.</p></noscript>
+  </section>
+  <p class="guardado" id="guardado" role="status"></p>
+ </div>
+ <aside class="vivo" aria-labelledby="h-vivo">
+  <div class="vivo-cab"><h2 id="h-vivo">Tu borrador</h2><span id="vivo-palabras" class="num"></span></div>
+  <div class="hoja doc borrador-texto" id="vivo"></div>
+ </aside>
+</main>
+<dialog class="hoja-dialogo" id="dialogo" aria-labelledby="h-dialogo">
+ <div class="dialogo-cab"><h2 id="h-dialogo">Tu borrador</h2><button class="boton sec chico" type="button" id="cerrar-dialogo">Cerrar</button></div>
+ <div class="dialogo-cuerpo doc borrador-texto" id="vivo-movil"></div>
+</dialog>
+<footer class="pie">
+ <div class="envoltura pie-fila">
+  <p>ADI es gratis y no tiene cuentas. Lo que escribes se guarda solo en este navegador.</p>
+  <ul role="list">
+   <li><a href="taller.html">Taller</a></li>
+   <li><a href="ejemplo.html">Ejemplo</a></li>
+   <li><a href="atascado.html">Me trabé</a></li>
+   <li><a href="borrador.html">Mi documento</a></li>
+  </ul>
+  <p>ADI, <span id="anio">2026</span></p>
+ </div>
+</footer>
+</body>
+</html>
